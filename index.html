@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ÉLUME">
+  <meta name="theme-color" content="#080604">
+  <title>ÉLUME</title>
+  <link rel="manifest" href="/manifest.json">
+  <style>
+    :root {
+      --gold:    #c9a84c;
+      --gold-d:  rgba(201,168,76,0.25);
+      --gold-g:  rgba(201,168,76,0.55);
+      --bg:      #080604;
+      --s1:      #111009;
+      --s2:      #1c1810;
+      --text:    #f0ead8;
+      --dim:     #7a7060;
+      --danger:  #d96060;
+      --sab:     env(safe-area-inset-bottom,0px);
+      --sat:     env(safe-area-inset-top,0px);
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased}
+
+    /* ── Screens ── */
+    .screen{position:absolute;inset:0;display:flex;flex-direction:column;
+      opacity:0;pointer-events:none;transition:opacity .3s ease}
+    .screen.active{opacity:1;pointer-events:all}
+
+    /* ── Bottom Nav ── */
+    .bnav{
+      position:fixed;bottom:0;left:0;right:0;z-index:50;
+      display:none;align-items:center;justify-content:space-around;
+      padding:10px 0 calc(10px + var(--sab));
+      background:rgba(8,6,4,.92);backdrop-filter:blur(20px);
+      border-top:1px solid rgba(255,255,255,.06);
+    }
+    body.show-nav .bnav{display:flex}
+    .bnav-tab{
+      flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+      cursor:pointer;padding:4px 0;opacity:.4;transition:opacity .2s;
+    }
+    .bnav-tab.active{opacity:1}
+    .bnav-tab.active .bnav-icon{color:var(--gold)}
+    .bnav-icon{font-size:22px;color:var(--dim)}
+    .bnav-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+    .bnav-tab.active .bnav-label{color:var(--gold)}
+
+    /* ══════════ WELCOME ══════════ */
+    #s-welcome{align-items:center;justify-content:center;gap:26px;padding:40px 36px}
+    .wlc-logo{font-size:52px;font-weight:100;letter-spacing:18px;color:var(--gold);
+      text-shadow:0 0 80px rgba(201,168,76,.2)}
+    .wlc-sub{font-size:10px;letter-spacing:7px;color:var(--dim);text-transform:uppercase;margin-top:-14px}
+    .wlc-rule{width:36px;height:1px;background:var(--gold);opacity:.45}
+    .wlc-desc{text-align:center;font-size:14px;line-height:1.8;color:var(--dim);max-width:270px}
+    .btn-gold{background:var(--gold);color:#000;font-size:12px;font-weight:700;letter-spacing:3px;
+      text-transform:uppercase;border:none;border-radius:2px;padding:16px 44px;cursor:pointer;
+      width:100%;max-width:280px;transition:opacity .2s}
+    .btn-gold:active{opacity:.85}
+    .btn-ghost{background:transparent;color:var(--dim);font-size:11px;letter-spacing:2px;
+      text-transform:uppercase;border:1px solid var(--s2);border-radius:2px;
+      padding:13px 44px;cursor:pointer;width:100%;max-width:280px}
+    #file-input{display:none}
+
+    /* ══════════ CAMERA ══════════ */
+    #s-camera{background:#000;padding-bottom:calc(64px + var(--sab))}
+    .cam-wrap{position:relative;flex:1;overflow:hidden}
+    #video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+    #overlay-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .face-oval{position:absolute;top:50%;left:50%;transform:translate(-50%,-54%);
+      width:64%;aspect-ratio:3/4.2;border:1.5px solid rgba(201,168,76,.2);border-radius:50%;
+      transition:border-color .3s,box-shadow .3s;pointer-events:none}
+    .face-oval.ready{border-color:var(--gold);animation:oval-pulse .9s ease-in-out infinite}
+    @keyframes oval-pulse{0%,100%{box-shadow:0 0 0 0 var(--gold-g)}50%{box-shadow:0 0 0 22px rgba(201,168,76,0)}}
+    .cam-top{position:absolute;top:0;left:0;right:0;z-index:20;
+      padding:calc(14px + var(--sat)) 18px 18px;
+      background:linear-gradient(to bottom,rgba(0,0,0,.75) 0%,transparent 100%);
+      display:flex;align-items:center;justify-content:space-between}
+    .cam-brand{font-size:17px;font-weight:100;letter-spacing:9px;color:var(--gold)}
+    .checklist{position:absolute;top:50%;right:12px;transform:translateY(-50%);z-index:20;
+      display:flex;flex-direction:column;gap:6px}
+    .chk{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.6);
+      backdrop-filter:blur(10px);border-radius:20px;padding:5px 10px;font-size:11px;
+      color:var(--dim);border:1px solid rgba(255,255,255,.06);transition:color .25s,border-color .25s}
+    .chk.ok{color:var(--gold);border-color:rgba(201,168,76,.35)}
+    .chk.fail{color:var(--danger);border-color:rgba(217,96,96,.35)}
+    .chk-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+    .arrows{position:absolute;inset:0;pointer-events:none;z-index:15}
+    .arr{position:absolute;color:var(--gold);font-size:30px;opacity:0;transition:opacity .25s;
+      text-shadow:0 0 24px var(--gold-g);animation:arr-y .7s ease-in-out infinite alternate}
+    .arr.show{opacity:1}
+    .arr.up{top:88px;left:50%;transform:translateX(-50%)}
+    .arr.down{bottom:80px;left:50%;transform:translateX(-50%)}
+    .arr.left{left:16px;top:50%;transform:translateY(-50%);animation:arr-x .7s ease-in-out infinite alternate}
+    .arr.right{right:16px;top:50%;transform:translateY(-50%);animation:arr-x .7s ease-in-out infinite alternate}
+    @keyframes arr-y{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-9px)}}
+    @keyframes arr-x{from{transform:translateY(-50%) translateX(0)}to{transform:translateY(-50%) translateX(-9px)}}
+    .guide-pill{position:absolute;bottom:80px;left:18px;right:18px;z-index:20;text-align:center;
+      background:rgba(0,0,0,.65);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.08);
+      border-radius:14px;padding:12px 16px;font-size:14px;font-weight:500;color:var(--text);transition:color .25s,border-color .25s}
+    .guide-pill.warn{color:#ff8888;border-color:rgba(217,96,96,.4)}
+    .guide-pill.ready{color:var(--gold);border-color:var(--gold-d)}
+    .countdown{position:absolute;inset:0;z-index:30;display:flex;align-items:center;
+      justify-content:center;pointer-events:none;opacity:0;transition:opacity .15s}
+    .countdown.show{opacity:1}
+    .cnt-num{font-size:130px;font-weight:100;color:var(--gold);
+      text-shadow:0 0 80px rgba(201,168,76,.9);animation:cnt-pop .85s ease-out forwards}
+    @keyframes cnt-pop{0%{transform:scale(1.5);opacity:0}18%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:scale(.9)}}
+    .cnt-cheese{font-size:32px;letter-spacing:5px;color:var(--gold);font-weight:100}
+    .cam-bottom{position:absolute;bottom:0;left:0;right:0;
+      padding:16px 28px calc(16px + var(--sab));
+      background:rgba(0,0,0,.88);backdrop-filter:blur(20px);
+      display:flex;align-items:center;justify-content:space-between}
+    .btn-icon{width:50px;height:50px;border-radius:14px;background:var(--s2);
+      border:1px solid rgba(255,255,255,.07);color:var(--dim);font-size:20px;
+      display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .btn-shutter{width:72px;height:72px;border-radius:50%;background:transparent;
+      border:2.5px solid rgba(201,168,76,.4);position:relative;cursor:pointer;
+      transition:border-color .3s}
+    .btn-shutter::after{content:'';position:absolute;width:58px;height:58px;border-radius:50%;
+      top:50%;left:50%;transform:translate(-50%,-50%);background:var(--gold);opacity:.12;transition:opacity .3s}
+    .btn-shutter.ready{border-color:var(--gold)}
+    .btn-shutter.ready::after{opacity:.25}
+    .btn-shutter:active::after{opacity:.5!important}
+
+    /* ══════════ PROCESSING ══════════ */
+    #s-processing{align-items:center;justify-content:center;gap:24px;padding:48px 36px}
+    .proc-preview{width:130px;height:165px;object-fit:cover;border-radius:10px;
+      border:1px solid var(--s2);opacity:.85}
+    .proc-logo{font-size:28px;font-weight:100;letter-spacing:12px;color:var(--gold)}
+    .spinner{width:30px;height:30px;border:1.5px solid var(--s2);border-top-color:var(--gold);
+      border-radius:50%;animation:spin .75s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .proc-stage{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);text-align:center}
+    .prog-track{width:180px;height:1px;background:var(--s2);border-radius:1px;overflow:hidden}
+    .prog-fill{height:100%;background:var(--gold);border-radius:1px;transition:width .5s ease;width:0%}
+
+    /* ══════════ RESULTS ══════════ */
+    #s-results{overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding-bottom:calc(80px + var(--sab))}
+    .res-header{padding:calc(22px + var(--sat)) 22px 18px;
+      background:linear-gradient(to bottom,var(--s1) 0%,transparent 100%);
+      display:flex;align-items:flex-start;justify-content:space-between}
+    .res-eyebrow{font-size:10px;letter-spacing:5px;color:var(--dim);text-transform:uppercase}
+    .res-style{font-size:26px;font-weight:100;color:var(--gold);letter-spacing:2px;margin-top:3px}
+    .btn-sm{background:transparent;border:1px solid var(--s2);border-radius:20px;
+      padding:7px 14px;color:var(--dim);font-size:11px;letter-spacing:1px;cursor:pointer;white-space:nowrap;margin-top:4px}
+    .chips-row{display:flex;gap:8px;padding:0 22px 2px;overflow-x:auto;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .chips-row::-webkit-scrollbar{display:none}
+    .chip{flex-shrink:0;background:var(--s2);border:1px solid rgba(201,168,76,.18);
+      border-radius:20px;padding:7px 14px;font-size:11px;letter-spacing:1px;color:var(--dim);
+      cursor:pointer;transition:all .2s;white-space:nowrap;text-transform:capitalize}
+    .chip.active{background:rgba(201,168,76,.12);border-color:var(--gold);color:var(--gold)}
+    .cmp-labels{display:flex;justify-content:space-between;padding:12px 22px 6px;
+      font-size:10px;letter-spacing:3px;color:var(--dim);text-transform:uppercase}
+    .cmp-wrap{padding:0 22px}
+    .cmp-container{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:3/4;background:var(--s1)}
+    .cmp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .cmp-after{clip-path:inset(0 50% 0 0)}
+    .cmp-slider{position:absolute;top:0;bottom:0;left:50%;width:2px;
+      background:rgba(255,255,255,.9);cursor:ew-resize;z-index:10;transform:translateX(-50%)}
+    .cmp-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      width:38px;height:38px;border-radius:50%;background:#fff;
+      border:2px solid rgba(0,0,0,.15);display:flex;align-items:center;
+      justify-content:center;font-size:15px;user-select:none;color:#333;
+      box-shadow:0 2px 12px rgba(0,0,0,.35)}
+    .style-loading{position:absolute;inset:0;z-index:5;background:rgba(8,6,4,.7);
+      backdrop-filter:blur(4px);border-radius:12px;display:none;
+      align-items:center;justify-content:center}
+    .style-loading.show{display:flex}
+    .analysis{margin:14px 22px;background:var(--s1);border-radius:12px;
+      border:1px solid rgba(201,168,76,.12);padding:18px}
+    .a-label{font-size:9px;letter-spacing:5px;color:var(--gold);text-transform:uppercase;margin-bottom:14px}
+    .a-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 8px;margin-bottom:14px}
+    .a-key{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:3px}
+    .a-val{font-size:13px;color:var(--text);font-weight:500;text-transform:capitalize}
+    .a-rule{height:1px;background:rgba(255,255,255,.05);margin:3px 0 12px}
+    .a-reason{font-size:13px;line-height:1.75;color:var(--dim)}
+    .res-actions{padding:16px 22px 8px;display:flex;flex-direction:column;gap:10px}
+    .btn-save{background:var(--gold);color:#000;font-size:12px;font-weight:700;
+      letter-spacing:2px;text-transform:uppercase;border:none;border-radius:3px;
+      padding:15px;cursor:pointer;width:100%}
+    .btn-routine-cta{background:rgba(201,168,76,.1);color:var(--gold);
+      font-size:12px;letter-spacing:2px;text-transform:uppercase;
+      border:1px solid var(--gold-d);border-radius:3px;padding:13px;cursor:pointer;width:100%}
+
+    /* ══════════ ROUTINE ══════════ */
+    #s-routine{overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding-bottom:calc(80px + var(--sab))}
+    .rtn-header{padding:calc(20px + var(--sat)) 22px 16px;
+      background:linear-gradient(to bottom,var(--s1) 0%,transparent 100%)}
+    .rtn-eyebrow{font-size:10px;letter-spacing:5px;color:var(--dim);text-transform:uppercase}
+    .rtn-title{font-size:26px;font-weight:100;color:var(--gold);letter-spacing:2px;margin-top:2px}
+
+    /* Score gauge */
+    .gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:8px 22px 0}
+    .gauge-card{background:var(--s1);border-radius:16px;border:1px solid rgba(201,168,76,.12);
+      padding:24px;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+    .gauge-svg{width:200px;height:110px;overflow:visible}
+    .gauge-track{fill:none;stroke:var(--s2);stroke-width:14;stroke-linecap:round}
+    .gauge-fill{fill:none;stroke:var(--gold);stroke-width:14;stroke-linecap:round;
+      stroke-dasharray:220;stroke-dashoffset:220;transition:stroke-dashoffset 1.2s ease,stroke .5s}
+    .gauge-fill.amber{stroke:#e8a030}
+    .gauge-fill.low{stroke:#c06040}
+    .gauge-num{font-size:38px;font-weight:100;fill:var(--gold);text-anchor:middle;dominant-baseline:middle}
+    .gauge-tag{font-size:9px;fill:var(--dim);text-anchor:middle;letter-spacing:3px}
+    .streak-row{display:flex;gap:12px;width:100%;justify-content:center}
+    .streak-box{flex:1;background:var(--s2);border-radius:10px;padding:12px;text-align:center;
+      border:1px solid rgba(255,255,255,.05)}
+    .streak-num{font-size:22px;font-weight:100;color:var(--gold)}
+    .streak-label{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-top:2px}
+
+    /* Task list */
+    .section-head{display:flex;align-items:center;justify-content:space-between;
+      padding:20px 22px 10px}
+    .section-title{font-size:10px;letter-spacing:4px;color:var(--dim);text-transform:uppercase}
+    .task-list{display:flex;flex-direction:column;gap:8px;padding:0 22px}
+    .task-card{display:flex;align-items:center;gap:14px;
+      background:var(--s1);border-radius:12px;padding:14px 16px;
+      border:1px solid rgba(255,255,255,.05);cursor:pointer;
+      transition:border-color .25s,transform .15s}
+    .task-card:active{transform:scale(.985)}
+    .task-card.done{opacity:.55;border-color:rgba(201,168,76,.2)}
+    .task-card.overdue{border-color:rgba(217,96,96,.3)}
+    .task-card.due{border-color:rgba(201,168,76,.3)}
+    .task-ico{width:40px;height:40px;border-radius:10px;background:var(--s2);
+      display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .task-ico.done-ico{background:rgba(201,168,76,.15)}
+    .task-body{flex:1;min-width:0}
+    .task-name{font-size:14px;color:var(--text);font-weight:500}
+    .task-card.done .task-name{text-decoration:line-through;color:var(--dim)}
+    .task-meta{font-size:11px;color:var(--dim);margin-top:2px}
+    .task-meta.overdue{color:var(--danger)}
+    .task-meta.due{color:var(--gold)}
+    .task-check{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--s2);
+      flex-shrink:0;display:flex;align-items:center;justify-content:center;
+      font-size:13px;transition:all .25s}
+    .task-card.done .task-check{background:var(--gold);border-color:var(--gold);color:#000}
+    .task-pts{font-size:10px;color:var(--gold);opacity:0;position:absolute;
+      pointer-events:none;animation:pts-pop .7s ease-out forwards}
+    @keyframes pts-pop{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-28px)}}
+
+    /* Salon booking card */
+    .salon-card{margin:16px 22px;background:var(--s1);border-radius:12px;
+      border:1px solid rgba(201,168,76,.12);padding:18px;
+      display:flex;align-items:center;gap:14px;cursor:pointer}
+    .salon-ico{width:44px;height:44px;border-radius:12px;background:rgba(201,168,76,.1);
+      display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+    .salon-title{font-size:14px;color:var(--text);font-weight:500}
+    .salon-sub{font-size:11px;color:var(--dim);margin-top:2px}
+    .salon-arrow{color:var(--gold);font-size:18px;margin-left:auto}
+
+    /* Notif banner */
+    .notif-banner{margin:10px 22px 0;background:rgba(201,168,76,.08);
+      border:1px solid var(--gold-d);border-radius:10px;padding:14px 16px;
+      display:flex;align-items:center;gap:12px;cursor:pointer}
+    .notif-banner.hide{display:none}
+    .notif-text{flex:1;font-size:12px;color:var(--dim);line-height:1.5}
+    .notif-text strong{color:var(--gold);display:block;margin-bottom:2px}
+    .btn-notif{background:var(--gold);color:#000;font-size:10px;font-weight:700;
+      letter-spacing:1px;border:none;border-radius:20px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+
+    /* ══════════ BADGES ══════════ */
+    #s-badges{overflow-y:auto;-webkit-overflow-scrolling:touch;
+      padding-bottom:calc(80px + var(--sab))}
+    .bdg-header{padding:calc(20px + var(--sat)) 22px 16px;
+      background:linear-gradient(to bottom,var(--s1) 0%,transparent 100%)}
+    .bdg-eyebrow{font-size:10px;letter-spacing:5px;color:var(--dim);text-transform:uppercase}
+    .bdg-title{font-size:26px;font-weight:100;color:var(--gold);letter-spacing:2px;margin-top:2px}
+    .bdg-count{font-size:12px;color:var(--dim);margin-top:4px}
+    .bdg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 22px 20px}
+    .bdg-card{background:var(--s1);border-radius:14px;padding:20px 14px;
+      text-align:center;border:1px solid rgba(255,255,255,.05);
+      transition:all .3s;opacity:.35;filter:grayscale(1)}
+    .bdg-card.earned{opacity:1;filter:none;border-color:rgba(201,168,76,.25);
+      box-shadow:0 0 20px rgba(201,168,76,.08)}
+    .bdg-icon{font-size:36px;margin-bottom:8px}
+    .bdg-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+    .bdg-card.earned .bdg-name{color:var(--gold)}
+    .bdg-desc{font-size:10px;color:var(--dim);line-height:1.5}
+
+    /* ══════════ TOAST ══════════ */
+    .toast{position:fixed;bottom:calc(90px + var(--sab));left:50%;transform:translateX(-50%);
+      background:rgba(8,6,4,.92);backdrop-filter:blur(16px);
+      border:1px solid rgba(255,255,255,.1);border-radius:20px;
+      color:var(--text);font-size:13px;padding:11px 20px;z-index:200;
+      opacity:0;pointer-events:none;transition:opacity .3s;white-space:nowrap}
+    .toast.show{opacity:1}
+
+    /* Celebrate flash */
+    .celebrate{position:fixed;inset:0;z-index:100;pointer-events:none;
+      background:rgba(201,168,76,.12);opacity:0;transition:opacity .1s}
+    .celebrate.pop{animation:cel .5s ease-out}
+    @keyframes cel{0%{opacity:1}100%{opacity:0}}
+  </style>
+</head>
+<body>
+
+<!-- ══ WELCOME ══ -->
+<div id="s-welcome" class="screen active">
+  <div class="wlc-logo">ÉLUME</div>
+  <div class="wlc-sub">AI Hair Try-On</div>
+  <div class="wlc-rule"></div>
+  <p class="wlc-desc">Your face, your style. AI analyses your unique features and shows hairstyles made for you — before you commit to them.</p>
+  <button class="btn-gold" onclick="App.startCamera()">Start</button>
+  <button class="btn-ghost" onclick="document.getElementById('file-input').click()">Upload Photo</button>
+  <input type="file" id="file-input" accept="image/*" onchange="App.handleUpload(event)">
+</div>
+
+<!-- ══ CAMERA ══ -->
+<div id="s-camera" class="screen">
+  <div class="cam-wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay-canvas"></canvas>
+    <div class="face-oval" id="face-oval"></div>
+    <div class="arrows">
+      <div class="arr up"    id="arr-up">↑</div>
+      <div class="arr down"  id="arr-down">↓</div>
+      <div class="arr left"  id="arr-left">←</div>
+      <div class="arr right" id="arr-right">→</div>
+    </div>
+    <div class="cam-top">
+      <span class="cam-brand">ÉLUME</span>
+      <div class="btn-icon" onclick="App.flipCamera()" style="background:rgba(0,0,0,.4)">⟳</div>
+    </div>
+    <div class="checklist" id="checklist">
+      <div class="chk" id="chk-face">  <span class="chk-dot"></span>Face</div>
+      <div class="chk" id="chk-center"><span class="chk-dot"></span>Centred</div>
+      <div class="chk" id="chk-dist">  <span class="chk-dot"></span>Distance</div>
+      <div class="chk" id="chk-level"> <span class="chk-dot"></span>Level</div>
+      <div class="chk" id="chk-light"> <span class="chk-dot"></span>Lighting</div>
+      <div class="chk" id="chk-hair">  <span class="chk-dot"></span>Hair</div>
+    </div>
+    <div class="guide-pill" id="guide-pill">Position your face in the oval</div>
+    <div class="countdown" id="countdown"><div id="cnt-display"></div></div>
+  </div>
+  <div class="cam-bottom">
+    <div class="btn-icon" onclick="document.getElementById('file-input').click()">🖼</div>
+    <button class="btn-shutter" id="btn-shutter" onclick="App.manualCapture()"></button>
+    <div style="width:50px"></div>
+  </div>
+</div>
+
+<!-- ══ PROCESSING ══ -->
+<div id="s-processing" class="screen">
+  <img id="proc-preview" class="proc-preview" src="" alt="">
+  <div class="proc-logo">ÉLUME</div>
+  <div class="spinner"></div>
+  <div class="proc-stage" id="proc-stage">Analysing your features…</div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="s-results" class="screen">
+  <div class="res-header">
+    <div>
+      <div class="res-eyebrow">Your ÉLUME Look</div>
+      <div class="res-style" id="res-style">—</div>
+    </div>
+    <button class="btn-sm" onclick="App.retake()">Retake</button>
+  </div>
+  <div class="chips-row" id="chips-row"></div>
+  <div class="cmp-labels"><span>Before</span><span>After</span></div>
+  <div class="cmp-wrap">
+    <div class="cmp-container" id="cmp-container">
+      <img class="cmp-img" id="img-before" src="" alt="Before">
+      <img class="cmp-img cmp-after" id="img-after" src="" alt="After">
+      <div class="cmp-slider" id="cmp-slider"><div class="cmp-handle">⇔</div></div>
+      <div class="style-loading" id="style-loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+  <div class="analysis">
+    <div class="a-label">Your Analysis</div>
+    <div class="a-grid">
+      <div><div class="a-key">Face Shape</div> <div class="a-val" id="r-shape">—</div></div>
+      <div><div class="a-key">Skin Tone</div>  <div class="a-val" id="r-skin">—</div></div>
+      <div><div class="a-key">Hair Colour</div><div class="a-val" id="r-color">—</div></div>
+      <div><div class="a-key">Hair Length</div><div class="a-val" id="r-length">—</div></div>
+    </div>
+    <div class="a-rule"></div>
+    <div class="a-reason" id="r-reason"></div>
+  </div>
+  <div class="res-actions">
+    <button class="btn-save" onclick="App.save()">Save Result</button>
+    <button class="btn-routine-cta" onclick="App.goRoutine()">✦ Set Up My Hair Routine</button>
+  </div>
+</div>
+
+<!-- ══ ROUTINE ══ -->
+<div id="s-routine" class="screen">
+  <div class="rtn-header">
+    <div class="rtn-eyebrow">Hair Health</div>
+    <div class="rtn-title">My Routine</div>
+  </div>
+
+  <div class="gauge-wrap">
+    <div class="gauge-card">
+      <svg class="gauge-svg" viewBox="0 0 200 110">
+        <path class="gauge-track" d="M 20 100 A 80 80 0 0 1 180 100"/>
+        <path class="gauge-fill" id="gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100"/>
+        <text class="gauge-num" id="gauge-num" x="100" y="85">0</text>
+        <text class="gauge-tag" x="100" y="104">HAIR HEALTH SCORE</text>
+      </svg>
+      <div class="streak-row">
+        <div class="streak-box">
+          <div class="streak-num" id="streak-current">0</div>
+          <div class="streak-label">Day Streak 🔥</div>
+        </div>
+        <div class="streak-box">
+          <div class="streak-num" id="streak-best">0</div>
+          <div class="streak-label">Best Streak</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification banner -->
+  <div class="notif-banner" id="notif-banner">
+    <div class="notif-text">
+      <strong>Stay on track</strong>
+      Turn on reminders and we'll nudge you on wash days, treatments and trim time.
+    </div>
+    <button class="btn-notif" onclick="PushEngine.request()">Allow</button>
+  </div>
+
+  <div class="section-head">
+    <span class="section-title">Today</span>
+  </div>
+  <div class="task-list" id="tasks-today"></div>
+
+  <div class="section-head">
+    <span class="section-title">This Week</span>
+  </div>
+  <div class="task-list" id="tasks-week"></div>
+
+  <!-- Salon booking -->
+  <div class="salon-card" onclick="App.bookSalon()">
+    <div class="salon-ico">✂️</div>
+    <div>
+      <div class="salon-title">Book a Salon Appointment</div>
+      <div class="salon-sub" id="salon-sub">Find salons near you</div>
+    </div>
+    <div class="salon-arrow">›</div>
+  </div>
+</div>
+
+<!-- ══ BADGES ══ -->
+<div id="s-badges" class="screen">
+  <div class="bdg-header">
+    <div class="bdg-eyebrow">Achievements</div>
+    <div class="bdg-title">My Badges</div>
+    <div class="bdg-count" id="bdg-count">0 earned</div>
+  </div>
+  <div class="bdg-grid" id="bdg-grid"></div>
+</div>
+
+<!-- ══ BOTTOM NAV ══ -->
+<nav class="bnav">
+  <div class="bnav-tab" id="tab-tryon" onclick="App.goCamera()">
+    <div class="bnav-icon">◎</div>
+    <div class="bnav-label">Try-On</div>
+  </div>
+  <div class="bnav-tab" id="tab-routine" onclick="App.goRoutine()">
+    <div class="bnav-icon">⊕</div>
+    <div class="bnav-label">Routine</div>
+  </div>
+  <div class="bnav-tab" id="tab-badges" onclick="App.goBadges()">
+    <div class="bnav-icon">✦</div>
+    <div class="bnav-label">Badges</div>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="celebrate" id="celebrate"></div>
+
+<script type="module">
+// ════════════════════════════════════════════════════════════════════════
+//  ÉLUME PWA — Ace Dynamics Trading / Elmo Richard Pereira
+// ════════════════════════════════════════════════════════════════════════
+
+import { FaceLandmarker, ImageSegmenter, FilesetResolver }
+  from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/vision_bundle.mjs';
+
+const API  = 'https://data-silicon-studio.ngrok-free.dev';
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const dateStr = (d=new Date()) => d.toISOString().slice(0,10);
+const dateOffset = n => { const d=new Date(); d.setDate(d.getDate()+n); return dateStr(d); };
+
+// ── Guidance thresholds ───────────────────────────────────────────────
+const T = { CX:[.34,.66], CY:[.27,.52], FH:[.37,.73],
+            TILT:.042, YAW:[.36,.64], BRIGHT:[72,238], HOLD:20 };
+
+// ════════════════════════════════════════════════════════════════════════
+//  STORE — localStorage wrapper
+// ════════════════════════════════════════════════════════════════════════
+const Store = {
+  get: k     => { try { return JSON.parse(localStorage.getItem('elume_'+k)) } catch { return null } },
+  set: (k,v) => localStorage.setItem('elume_'+k, JSON.stringify(v)),
+  upd: (k,fn)=> Store.set(k, fn(Store.get(k))),
+};
+
+// ════════════════════════════════════════════════════════════════════════
+//  TASK DEFINITIONS
+// ════════════════════════════════════════════════════════════════════════
+const ALL_TASKS = [
+  { id:'wash',     name:'Wash Day',          icon:'💧', freqDays:3,  pts:5,  cat:'cleanse'   },
+  { id:'cowash',   name:'Co-Wash',           icon:'🫧', freqDays:4,  pts:4,  cat:'cleanse'   },
+  { id:'deep',     name:'Deep Condition',    icon:'🌿', freqDays:7,  pts:8,  cat:'treatment' },
+  { id:'protein',  name:'Protein Treatment', icon:'🔬', freqDays:14, pts:10, cat:'treatment' },
+  { id:'mask',     name:'Hair Mask',         icon:'🪷', freqDays:7,  pts:6,  cat:'treatment' },
+  { id:'scalp',    name:'Scalp Massage',     icon:'💆', freqDays:2,  pts:3,  cat:'health'    },
+  { id:'heat',     name:'Heat-Free Day',     icon:'❄️', freqDays:1,  pts:2,  cat:'protect'   },
+  { id:'trim',     name:'Book a Trim',       icon:'✂️', freqDays:49, pts:15, cat:'salon'     },
+  { id:'oiling',   name:'Hot Oil Treatment', icon:'🫙', freqDays:14, pts:7,  cat:'treatment' },
+];
+
+// ════════════════════════════════════════════════════════════════════════
+//  ROUTINE ENGINE
+// ════════════════════════════════════════════════════════════════════════
+const RoutineEngine = {
+  // Auto-build task list from scan data
+  buildFromScan(data) {
+    const len     = (data?.current_hair_length||'').toLowerCase();
+    const colored = (data?.current_hair_color||'').toLowerCase().includes('color') ||
+                    (data?.reasoning||'').toLowerCase().includes('color');
+    const ids = ['wash','deep','scalp','heat','trim'];
+    if (colored)                            ids.push('protein');
+    if (len.includes('long'))               ids.push('mask','oiling');
+    if (!ids.includes('mask'))              ids.push('mask');
+    const tasks = ALL_TASKS.filter(t => ids.includes(t.id));
+    const today = dateStr();
+    const scheduled = tasks.map(t => ({
+      ...t,
+      startDate: today,
+      lastDone: null,
+    }));
+    Store.set('tasks', scheduled);
+    return scheduled;
+  },
+
+  // Get or init tasks
+  getTasks() {
+    return Store.get('tasks') || [];
+  },
+
+  // Compute next due date for a task
+  nextDue(task) {
+    if (!task.lastDone) return dateStr();          // never done → due now
+    const d = new Date(task.lastDone);
+    d.setDate(d.getDate() + task.freqDays);
+    return dateStr(d);
+  },
+
+  // Status relative to today
+  status(task) {
+    const today  = dateStr();
+    const comps  = Store.get('completions') || {};
+    const done   = (comps[today] || []).includes(task.id);
+    if (done) return 'done';
+    const due = this.nextDue(task);
+    const diff = Math.round((new Date(due) - new Date(today)) / 86400000);
+    if (diff <  -1) return 'overdue';  // > 1 day late → overdue
+    if (diff <= 0)  return 'due';      // due today or 1-day grace
+    if (diff <= 3)  return 'soon';
+    return 'upcoming';
+  },
+
+  // Mark a task complete today
+  complete(taskId) {
+    const today = dateStr();
+    Store.upd('completions', c => {
+      const obj = c || {};
+      obj[today] = [...new Set([...(obj[today]||[]), taskId])];
+      return obj;
+    });
+    // Update lastDone on the task
+    Store.upd('tasks', tasks => (tasks||[]).map(t =>
+      t.id === taskId ? {...t, lastDone: today} : t
+    ));
+  },
+
+  // Streak: consecutive days with at least one completion
+  streak() {
+    const comps = Store.get('completions') || {};
+    let cur = 0, best = Store.get('bestStreak') || 0, d = new Date();
+    for (let i = 0; i < 365; i++) {
+      const k = dateStr(d);
+      if ((comps[k]||[]).length > 0) { cur++; }
+      else if (i > 0) break; // today missing = streak ended (with 1-day grace already in status)
+      d.setDate(d.getDate() - 1);
+    }
+    if (cur > best) { Store.set('bestStreak', cur); best = cur; }
+    return { cur, best };
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════════
+//  SCORE ENGINE
+// ════════════════════════════════════════════════════════════════════════
+const ScoreEngine = {
+  calc() {
+    const comps = Store.get('completions') || {};
+    const tasks = RoutineEngine.getTasks();
+    let score = 50;
+    for (let i = 0; i < 30; i++) {
+      const k = dateOffset(-i);
+      const day = comps[k] || [];
+      const weight = 1 - i / 45;
+      score += day.length * 2.5 * weight;
+    }
+    const { cur } = RoutineEngine.streak();
+    if (cur >= 14) score += 12;
+    else if (cur >= 7)  score += 7;
+    else if (cur >= 3)  score += 3;
+    // Penalty for trim overdue (freqDays=49, ~7 weeks)
+    const trim = tasks.find(t => t.id === 'trim');
+    if (trim && trim.lastDone) {
+      const weeksSince = (new Date() - new Date(trim.lastDone)) / (86400000 * 7);
+      if (weeksSince > 8) score -= Math.min(15, (weeksSince - 8) * 2);
+    }
+    return Math.round(Math.min(100, Math.max(0, score)));
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════════
+//  BADGE ENGINE
+// ════════════════════════════════════════════════════════════════════════
+const BADGES = [
+  { id:'first_wash',    icon:'💧', name:'First Wash',       desc:'Completed your first wash day',
+    check: d => Object.values(d.comps||{}).some(c=>c.includes('wash')) },
+  { id:'hydro_hero',    icon:'🫧', name:'Hydration Hero',   desc:'4 deep conditions done',
+    check: d => d.taskCount('deep') >= 4 },
+  { id:'trim_champ',    icon:'✂️', name:'Trim Champion',    desc:'Booked a trim on schedule',
+    check: d => d.taskCount('trim') >= 1 },
+  { id:'glass_hair',    icon:'✨', name:'Glass Hair',       desc:'Hair Health Score reached 80',
+    check: d => d.score >= 80 },
+  { id:'scientist',     icon:'🔬', name:'Hair Scientist',   desc:'4 protein treatments done',
+    check: d => d.taskCount('protein') >= 4 },
+  { id:'growth',        icon:'📸', name:'Growth Tracker',   desc:'Logged 3 progress photos',
+    check: d => (d.photos||[]).length >= 3 },
+  { id:'salon_regular', icon:'💇', name:'Salon Regular',    desc:'3 salon trims logged',
+    check: d => d.taskCount('trim') >= 3 },
+  { id:'explorer',      icon:'🎨', name:'Style Explorer',   desc:'Tried 5 different ÉLUME styles',
+    check: d => (d.styles||[]).length >= 5 },
+  { id:'streak7',       icon:'🔥', name:'7-Day Streak',     desc:'7 consecutive days of routine',
+    check: d => d.streak >= 7 },
+  { id:'elume_pro',     icon:'👑', name:'ÉLUME Pro',        desc:'Score above 85',
+    check: d => d.score >= 85 },
+];
+
+const BadgeEngine = {
+  ctx() {
+    const comps  = Store.get('completions') || {};
+    const score  = ScoreEngine.calc();
+    const streak = RoutineEngine.streak().cur;
+    const styles = Store.get('stylesTried') || [];
+    const photos = Store.get('photos') || [];
+    const taskCount = id => Object.values(comps).filter(c=>c.includes(id)).length;
+    return { comps, score, streak, styles, photos, taskCount };
+  },
+  check() {
+    const ctx  = this.ctx();
+    const prev = Store.get('badges') || {};
+    const next = {};
+    let newlyEarned = [];
+    BADGES.forEach(b => {
+      const earned = b.check(ctx);
+      next[b.id] = earned;
+      if (earned && !prev[b.id]) newlyEarned.push(b);
+    });
+    Store.set('badges', next);
+    return { earned: next, newlyEarned };
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════════
+//  PUSH ENGINE
+// ════════════════════════════════════════════════════════════════════════
+const PushEngine = {
+  async request() {
+    if (!('Notification' in window)) { toast('Notifications not supported on this browser'); return; }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      Store.set('notifEnabled', true);
+      $('notif-banner').classList.add('hide');
+      toast('Reminders enabled ✓');
+      this.scheduleCheck();
+    } else {
+      toast('Enable notifications in your browser settings to get reminders.');
+    }
+  },
+  scheduleCheck() {
+    // For demo: check daily on app open. In production use a Cloudflare Worker with Web Push.
+    if (!Store.get('notifEnabled')) return;
+    const tasks  = RoutineEngine.getTasks();
+    const dueNow = tasks.filter(t => ['due','overdue'].includes(RoutineEngine.status(t)));
+    if (dueNow.length > 0) {
+      const msg = dueNow.length === 1
+        ? `${dueNow[0].icon} ${dueNow[0].name} is due today`
+        : `${dueNow.length} hair care tasks are due today`;
+      if (document.hidden || document.visibilityState === 'hidden') {
+        try { new Notification('ÉLUME Hair Routine', { body: msg, icon: '/icon.png' }); } catch{}
+      }
+    }
+  },
+  init() {
+    if (Store.get('notifEnabled')) {
+      $('notif-banner').classList.add('hide');
+      this.scheduleCheck();
+    }
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════════
+//  ROUTINE SCREEN RENDER
+// ════════════════════════════════════════════════════════════════════════
+function renderRoutine() {
+  const tasks  = RoutineEngine.getTasks();
+  const score  = ScoreEngine.calc();
+  const st     = RoutineEngine.streak();
+
+  // Gauge
+  const pct    = score / 100;
+  const arcLen = 251; // π × 80 (radius)
+  const offset = arcLen * (1 - pct);
+  const fill   = $('gauge-fill');
+  fill.style.strokeDashoffset = arcLen; // reset
+  $('gauge-num').textContent  = score;
+  fill.className = 'gauge-fill' + (score >= 70 ? '' : score >= 40 ? ' amber' : ' low');
+  requestAnimationFrame(() => { fill.style.strokeDashoffset = offset; });
+
+  // Streaks
+  $('streak-current').textContent = st.cur;
+  $('streak-best').textContent    = st.best;
+
+  // Notification banner
+  if (Store.get('notifEnabled')) $('notif-banner').classList.add('hide');
+
+  // Trim reminder text
+  const trim = tasks.find(t=>t.id==='trim');
+  if (trim && trim.lastDone) {
+    const weeks = Math.round((new Date()-new Date(trim.lastDone))/(86400000*7));
+    $('salon-sub').textContent = weeks >= 7
+      ? `It's been ${weeks} weeks — time for a trim!`
+      : `Last trim ${weeks} week${weeks!==1?'s':''} ago`;
+  }
+
+  // Split tasks
+  const today  = tasks.filter(t => ['due','overdue'].includes(RoutineEngine.status(t))
+                   || RoutineEngine.status(t) === 'done');
+  const week   = tasks.filter(t => RoutineEngine.status(t) === 'soon');
+
+  renderTaskList('tasks-today', today.length ? today : [{ id:'none', name:'All clear — nothing due today!', icon:'✅', _info:'Keep it up', _noop:true }]);
+  renderTaskList('tasks-week',  week.length  ? week  : [{ id:'none', name:'Nothing due this week', icon:'🗓', _info:'Enjoy the break', _noop:true }]);
+}
+
+function renderTaskList(containerId, tasks) {
+  const el = $(containerId);
+  el.innerHTML = '';
+  tasks.forEach(task => {
+    const status = task._noop ? '' : RoutineEngine.status(task);
+    const done   = status === 'done';
+    const div    = document.createElement('div');
+    div.className= `task-card ${done?'done':status==='overdue'?'overdue':status==='due'?'due':''}`;
+    const metaText = task._info ? task._info :
+      done        ? 'Completed today ✓' :
+      status==='overdue' ? 'Overdue — tap to complete' :
+      status==='due'     ? 'Due today' : `Due in ${daysUntil(task)} days`;
+    const metaCls = status==='overdue'?'overdue':status==='due'?'due':'';
+    div.innerHTML = `
+      <div class="task-ico ${done?'done-ico':''}">${task.icon}</div>
+      <div class="task-body">
+        <div class="task-name">${task.name}</div>
+        <div class="task-meta ${metaCls}">${metaText}</div>
+      </div>
+      <div class="task-check">${done?'✓':''}</div>`;
+    if (!done && !task._noop) div.onclick = () => completeTask(task, div);
+    el.appendChild(div);
+  });
+}
+
+function daysUntil(task) {
+  const due  = new Date(RoutineEngine.nextDue(task));
+  const now  = new Date(); now.setHours(0,0,0,0);
+  return Math.max(0, Math.round((due-now)/86400000));
+}
+
+function completeTask(task, el) {
+  RoutineEngine.complete(task.id);
+  el.className = 'task-card done';
+  el.querySelector('.task-check').textContent = '✓';
+  el.querySelector('.task-ico').classList.add('done-ico');
+  el.querySelector('.task-meta').textContent = 'Completed today ✓';
+  el.querySelector('.task-meta').className = 'task-meta';
+  el.onclick = null;
+
+  // Points popup
+  const pts = document.createElement('div');
+  pts.className = 'task-pts';
+  pts.textContent = `+${task.pts} pts`;
+  pts.style.cssText = 'position:fixed;color:#c9a84c;font-size:14px;font-weight:700;pointer-events:none;z-index:99';
+  const r = el.getBoundingClientRect();
+  pts.style.left = r.right - 40 + 'px';
+  pts.style.top  = r.top + 'px';
+  document.body.appendChild(pts);
+  setTimeout(() => pts.remove(), 800);
+
+  // Celebrate flash
+  const cel = $('celebrate');
+  cel.classList.remove('pop');
+  requestAnimationFrame(() => cel.classList.add('pop'));
+
+  // Re-render score after short delay
+  setTimeout(() => {
+    const { newlyEarned } = BadgeEngine.check();
+    renderRoutine();
+    if (newlyEarned.length) {
+      newlyEarned.forEach(b => toast(`🏆 Badge unlocked: ${b.name}!`, 4000));
+    }
+  }, 400);
+
+  // Track styles tried
+  if (task.id === 'trim') App.bookSalon();
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  BADGES SCREEN RENDER
+// ════════════════════════════════════════════════════════════════════════
+function renderBadges() {
+  BadgeEngine.check();
+  const earned = Store.get('badges') || {};
+  const grid   = $('bdg-grid');
+  grid.innerHTML = '';
+  let count = 0;
+  BADGES.forEach(b => {
+    const isEarned = !!earned[b.id];
+    if (isEarned) count++;
+    const card = document.createElement('div');
+    card.className = `bdg-card ${isEarned ? 'earned' : ''}`;
+    card.innerHTML = `
+      <div class="bdg-icon">${b.icon}</div>
+      <div class="bdg-name">${b.name}</div>
+      <div class="bdg-desc">${b.desc}</div>`;
+    grid.appendChild(card);
+  });
+  $('bdg-count').textContent = `${count} of ${BADGES.length} earned`;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  SCREEN / NAV HELPERS
+// ════════════════════════════════════════════════════════════════════════
+const NAV_SCREENS = ['s-camera','s-results','s-routine','s-badges'];
+function showScreen(id, tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+  const isNav = NAV_SCREENS.includes(id);
+  document.body.classList.toggle('show-nav', isNav);
+  document.querySelectorAll('.bnav-tab').forEach(t => t.classList.remove('active'));
+  if (tab) $(tab)?.classList.add('active');
+}
+
+function toast(msg, ms=3200) {
+  const el=$('toast'); el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),ms);
+}
+function setProgress(pct,msg) {
+  $('prog-fill').style.width=pct+'%'; $('proc-stage').textContent=msg;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  MEDIAPIPE
+// ════════════════════════════════════════════════════════════════════════
+let landmarker=null, segmenter=null;
+async function initMP() {
+  const wasm = await FilesetResolver.forVisionTasks(
+    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm');
+  const base = 'https://storage.googleapis.com/mediapipe-models';
+  const mk = async (d) => Promise.all([
+    FaceLandmarker.createFromOptions(wasm,{
+      baseOptions:{modelAssetPath:`${base}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`,delegate:d},
+      runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,minFaceDetectionConfidence:.5}),
+    ImageSegmenter.createFromOptions(wasm,{
+      baseOptions:{modelAssetPath:`${base}/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite`,delegate:d},
+      runningMode:'IMAGE',outputCategoryMask:true}),
+  ]);
+  try { [landmarker,segmenter]=await mk('GPU'); }
+  catch { [landmarker,segmenter]=await mk('CPU'); }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  CAMERA
+// ════════════════════════════════════════════════════════════════════════
+let stream=null, rafId=null, front=true, perfectN=0, counting=false;
+let capturedBlob=null, lastData=null, activeStyle=null;
+const video  = $('video');
+const canvas = $('overlay-canvas');
+const ctx    = canvas.getContext('2d');
+
+async function startStream(facingMode='user') {
+  if (stream) stream.getTracks().forEach(t=>t.stop());
+  try {
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode,width:{ideal:1280},height:{ideal:1280}},audio:false});
+    video.srcObject=stream;
+    await new Promise(r=>video.onloadedmetadata=r);
+    await video.play();
+    canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+    cancelAnimationFrame(rafId);
+    rafId=requestAnimationFrame(loop);
+  } catch { toast('Camera access denied — allow camera in settings.'); }
+}
+
+function sampleBrightness(lms) {
+  const W=video.videoWidth,H=video.videoHeight,n=lms[1];
+  const tmp=Object.assign(document.createElement('canvas'),{width:48,height:48});
+  tmp.getContext('2d').drawImage(video,n.x*W-24,n.y*H-24,48,48,0,0,48,48);
+  const d=tmp.getContext('2d').getImageData(0,0,48,48).data;
+  let s=0; for(let i=0;i<d.length;i+=4) s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  return s/(d.length/4);
+}
+
+function hairOnFace(lms) {
+  const W=video.videoWidth,H=video.videoHeight;
+  const px=(lm,w=20,h=20)=>{
+    const c=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    c.getContext('2d').drawImage(video,lm.x*W-w/2,lm.y*H-h/2,w,h,0,0,w,h);
+    const d=c.getContext('2d').getImageData(0,0,w,h).data;
+    let r=0,g=0,b=0; const n=d.length/4;
+    for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}
+    return [r/n,g/n,b/n];
+  };
+  try {
+    const s=cheekR=px(lms[116]),cl=px(lms[345]),skin=s.map((v,i)=>(v+cl[i])/2);
+    const fh={x:lms[10].x,y:(lms[10].y+(lms[33].y+lms[263].y)/2)/2};
+    const f=px(fh);
+    return Math.sqrt(skin.reduce((a,v,i)=>a+(v-f[i])**2,0))>52;
+  } catch { return false; }
+}
+
+function analyse(lms) {
+  const issues=[], nose=lms[1],chin=lms[152],top=lms[10],lEar=lms[234],rEar=lms[454],lEye=lms[33],rEye=lms[263];
+  const cx=(lEar.x+rEar.x)/2, cy=(top.y+chin.y)/2, fh=Math.abs(chin.y-top.y);
+  const ld=Math.abs(nose.x-lEar.x), rd=Math.abs(rEar.x-nose.x), yaw=ld/(ld+rd+1e-5);
+  if(cx<T.CX[0])      issues.push({type:'R',  msg:'Move right',         arrows:['right']});
+  else if(cx>T.CX[1]) issues.push({type:'L',  msg:'Move left',          arrows:['left']});
+  if(cy<T.CY[0])      issues.push({type:'D',  msg:'Move down',          arrows:['down']});
+  else if(cy>T.CY[1]) issues.push({type:'U',  msg:'Move up',            arrows:['up']});
+  if(fh<T.FH[0])      issues.push({type:'NEAR',msg:'Step closer',       arrows:[]});
+  else if(fh>T.FH[1]) issues.push({type:'FAR', msg:'Step back',         arrows:[]});
+  if(Math.abs(lEye.y-rEye.y)>T.TILT) issues.push({type:'TILT',msg:'Level your head',arrows:[]});
+  if(yaw<T.YAW[0])    issues.push({type:'YR', msg:'Look straight ahead',arrows:[]});
+  else if(yaw>T.YAW[1])issues.push({type:'YL',msg:'Look straight ahead',arrows:[]});
+  try { const br=sampleBrightness(lms);
+    if(br<T.BRIGHT[0])      issues.push({type:'DARK', msg:'☀️  Find better lighting',  arrows:[]});
+    else if(br>T.BRIGHT[1]) issues.push({type:'GLARE',msg:'Too bright — find shade', arrows:[]});
+  } catch{}
+  try { if(hairOnFace(lms)) issues.push({type:'HAIR',msg:'Tie your hair back or move it behind your shoulders',arrows:[]}); } catch{}
+  return issues;
+}
+
+function drawMesh(lms,perfect) {
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const col=perfect?'#c9a84c':'rgba(255,255,255,0.42)';
+  ctx.save(); ctx.scale(-1,1); ctx.translate(-W,0);
+  ctx.strokeStyle=col; ctx.lineWidth=perfect?1.8:1; ctx.globalAlpha=perfect?.9:.45;
+  const poly=(pts,close=false)=>{
+    ctx.beginPath();
+    pts.forEach((i,n)=>{ const p=lms[i]; n===0?ctx.moveTo(p.x*W,p.y*H):ctx.lineTo(p.x*W,p.y*H); });
+    if(close)ctx.closePath(); ctx.stroke();
+  };
+  poly([10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10]);
+  poly([33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,33]);
+  poly([362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398,362]);
+  poly([70,63,105,66,107]); poly([336,296,334,293,300]);
+  poly([6,168,197,195,5,4]);
+  poly([61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146,61]);
+  poly([78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95,78]);
+  ctx.restore(); ctx.globalAlpha=1;
+}
+
+const CHK={'chk-center':['R','L','U','D'],'chk-dist':['NEAR','FAR'],
+           'chk-level':['TILT','YR','YL'],'chk-light':['DARK','GLARE'],'chk-hair':['HAIR']};
+
+function updateUI(hasFace,issues) {
+  const types=new Set(issues.map(i=>i.type));
+  ['chk-face','chk-center','chk-dist','chk-level','chk-light','chk-hair'].forEach(id=>{
+    const el=$(id);
+    if(!hasFace){el.className='chk';return;}
+    if(id==='chk-face'){el.className='chk ok';return;}
+    el.className='chk '+(CHK[id].some(t=>types.has(t))?'fail':'ok');
+  });
+  ['up','down','left','right'].forEach(d=>$('arr-'+d).classList.remove('show'));
+  const pill=$('guide-pill'), oval=$('face-oval'), shut=$('btn-shutter');
+  if(!hasFace){pill.textContent='Position your face in the oval';pill.className='guide-pill';oval.className='face-oval';shut.className='btn-shutter';return;}
+  if(issues.length===0){pill.textContent='✦  Perfect — hold still';pill.className='guide-pill ready';oval.className='face-oval ready';shut.className='btn-shutter ready';}
+  else{const top=issues[0];pill.textContent=top.msg;pill.className='guide-pill warn';oval.className='face-oval';shut.className='btn-shutter';top.arrows.forEach(d=>$('arr-'+d)?.classList.add('show'));}
+}
+
+function loop() {
+  if(video.readyState<2){rafId=requestAnimationFrame(loop);return;}
+  const W=video.videoWidth,H=video.videoHeight;
+  if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
+  const res=landmarker.detectForVideo(video,performance.now());
+  const lms=res?.faceLandmarks?.[0];
+  if(lms){
+    const issues=analyse(lms); drawMesh(lms,issues.length===0); updateUI(true,issues);
+    if(!counting){perfectN=issues.length===0?perfectN+1:0;if(perfectN>=T.HOLD)doCountdown();}
+  } else { ctx.clearRect(0,0,canvas.width,canvas.height); updateUI(false,[]); if(!counting)perfectN=0; }
+  if(!counting)rafId=requestAnimationFrame(loop);
+}
+
+async function doCountdown() {
+  counting=true;
+  const ov=$('countdown'),dis=$('cnt-display');
+  ov.classList.add('show');
+  for(const n of [3,2,1]){
+    dis.innerHTML=`<div class="cnt-num">${n}</div>`;
+    await sleep(850);
+    const r=landmarker.detectForVideo(video,performance.now());
+    if(!r?.faceLandmarks?.[0]||analyse(r.faceLandmarks[0]).length>0){
+      ov.classList.remove('show');dis.innerHTML='';counting=false;perfectN=0;
+      rafId=requestAnimationFrame(loop);return;
+    }
+  }
+  dis.innerHTML=`<div class="cnt-cheese">CHEESE! 📸</div>`;
+  await sleep(650);
+  ov.classList.remove('show');dis.innerHTML='';
+  await doCapture();
+}
+
+async function doCapture() {
+  counting=false;perfectN=0;cancelAnimationFrame(rafId);
+  const W=video.videoWidth,H=video.videoHeight;
+  const cap=Object.assign(document.createElement('canvas'),{width:W,height:H});
+  cap.getContext('2d').drawImage(video,0,0);
+  showProcessingScreen(cap);
+  let maskB64=null;
+  try{const img=new Image();img.src=cap.toDataURL('image/jpeg',.95);await new Promise(r=>img.onload=r);
+    const seg=segmenter.segment(img);maskB64=toMaskB64(seg,W,H);}catch(e){console.warn(e);}
+  cap.toBlob(blob=>{capturedBlob=blob;callAPI(blob,maskB64);},'image/jpeg',.92);
+}
+
+function toMaskB64(seg,W,H){
+  const data=seg.categoryMask?.getAsFloat32Array(); if(!data)return null;
+  const mc=Object.assign(document.createElement('canvas'),{width:W,height:H});
+  const mctx=mc.getContext('2d'),id=mctx.createImageData(W,H);
+  for(let i=0;i<data.length;i++){const v=data[i]>.5?255:0;id.data[i*4]=v;id.data[i*4+1]=v;id.data[i*4+2]=v;id.data[i*4+3]=255;}
+  mctx.putImageData(id,0,0);return mc.toDataURL('image/png');
+}
+
+function showProcessingScreen(cap) {
+  $('proc-preview').src=cap.toDataURL('image/jpeg',.75);
+  showScreen('s-processing');setProgress(8,'Analysing your features…');
+}
+
+async function callAPI(blob,maskB64){
+  try{
+    setProgress(22,'Sending to ÉLUME AI…');
+
+    // /analyze_and_inpaint uses groq_recommend_style() — returns face_shape,
+    // recommended_styles, reasoning, primary_style_key, result_b64.
+    // /analyze uses analyze_face() — returns skin_tone, current_hair_color,
+    // current_hair_length, style_reasoning, confidence.
+    // Fire both in parallel so we get all fields with no extra latency.
+
+    const seed = String(Math.floor(Math.random()*99999));
+
+    const fdMain = new FormData();
+    fdMain.append('file',    blob, 'portrait.jpg');
+    fdMain.append('request', '');
+    fdMain.append('strength','0.99');
+    fdMain.append('guidance','7.5');
+    fdMain.append('steps',   '30');
+    fdMain.append('seed',    seed);
+    if(maskB64) fdMain.append('mp_mask_b64', maskB64);
+
+    const fdAnalyze = new FormData();
+    fdAnalyze.append('file', blob, 'portrait.jpg');
+
+    setProgress(42,'Detecting face shape & features…');
+
+    const [resMain, resAnalyze] = await Promise.all([
+      fetch(`${API}/analyze_and_inpaint`, {method:'POST', body:fdMain}),
+      fetch(`${API}/analyze`,             {method:'POST', body:fdAnalyze}),
+    ]);
+
+    setProgress(78,'Generating your hairstyle…');
+
+    if(!resMain.ok) throw new Error(`analyze_and_inpaint ${resMain.status}`);
+    const dataMain    = await resMain.json();
+
+    // analyze may fail gracefully — don't block on it
+    let dataAnalyze = {};
+    try {
+      if(resAnalyze.ok) dataAnalyze = await resAnalyze.json();
+    } catch{}
+
+    // Merge: main response wins for generation fields;
+    // analyze response fills the hair/skin detail fields.
+    const data = {
+      ...dataMain,
+      skin_tone:           dataAnalyze.skin_tone            ?? dataMain.skin_tone            ?? '—',
+      current_hair_color:  dataAnalyze.current_hair_color   ?? dataMain.current_hair_color   ?? '—',
+      current_hair_length: dataAnalyze.current_hair_length  ?? dataMain.current_hair_length  ?? '—',
+      // analyze_face returns "style_reasoning"; normalize to "reasoning"
+      reasoning: dataMain.reasoning ?? dataAnalyze.style_reasoning ?? dataAnalyze.reasoning ?? '',
+    };
+
+    setProgress(98,'Finalising…'); await sleep(350);
+    setProgress(100,'Done!');      await sleep(280);
+
+    lastData = data;
+    showResults(data);
+
+  } catch(err){
+    console.error(err);
+    toast('Could not reach server — check the Kaggle notebook is running.');
+    App.retake();
+  }
+}
+
+function showResults(data){
+  $('img-before').src=$('proc-preview').src;
+  const raw=data.result_b64??data.result??'';
+  $('img-after').src=raw.startsWith('data:')?raw:`data:image/jpeg;base64,${raw}`;
+  activeStyle=data.primary_style_key??'';
+  $('res-style').textContent=fmt(activeStyle);
+  $('r-shape').textContent=data.face_shape??'—';$('r-skin').textContent=data.skin_tone??'—';
+  $('r-color').textContent=data.current_hair_color??'—';$('r-length').textContent=data.current_hair_length??'—';
+  $('r-reason').textContent=data.reasoning??'';
+  const row=$('chips-row');row.innerHTML='';
+  const styles=data.recommended_styles??[activeStyle].filter(Boolean);
+  styles.forEach((s,i)=>{
+    const el=document.createElement('div');el.className='chip'+(i===0?' active':'');
+    el.textContent=fmt(s);el.onclick=()=>swapStyle(s,el);row.appendChild(el);
+  });
+  // Track styles tried for badge
+  Store.upd('stylesTried',arr=>[...new Set([...(arr||[]),activeStyle])]);
+  // Auto-build routine from this scan if none exists
+  if(!Store.get('tasks')||Store.get('tasks').length===0) RoutineEngine.buildFromScan(data);
+  initSlider();
+  showScreen('s-results','tab-tryon');
+}
+
+async function swapStyle(key,chipEl){
+  if(key===activeStyle||!capturedBlob)return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  chipEl.classList.add('active');activeStyle=key;
+  $('style-loading').classList.add('show');
+  const fd=new FormData();fd.append('file',capturedBlob,'portrait.jpg');
+  fd.append('style_key',key);fd.append('seed',String(Math.floor(Math.random()*99999)));
+  try{
+    const res=await fetch(`${API}/inpaint`,{method:'POST',body:fd});
+    const data=await res.json();const raw=data.result_b64??data.result??'';
+    $('img-after').src=raw.startsWith('data:')?raw:`data:image/jpeg;base64,${raw}`;
+    $('res-style').textContent=fmt(key);
+    Store.upd('stylesTried',arr=>[...new Set([...(arr||[]),key])]);
+  } catch{toast('Could not generate that style.');}
+  $('style-loading').classList.remove('show');
+}
+
+function initSlider(){
+  const con=$('cmp-container'),slider=$('cmp-slider'),after=$('img-after');
+  let drag=false;
+  const move=x=>{const r=con.getBoundingClientRect();const pct=Math.max(4,Math.min(96,((x-r.left)/r.width)*100));slider.style.left=pct+'%';after.style.clipPath=`inset(0 ${100-pct}% 0 0)`;};
+  slider.onmousedown=e=>{drag=true;e.preventDefault()};
+  slider.ontouchstart=()=>drag=true;
+  window.addEventListener('mouseup',()=>drag=false);
+  window.addEventListener('touchend',()=>drag=false);
+  window.addEventListener('mousemove',e=>{if(drag)move(e.clientX)});
+  window.addEventListener('touchmove',e=>{if(drag)move(e.touches[0].clientX)},{passive:true});
+  const r=con.getBoundingClientRect();move(r.left+r.width*.5);
+}
+
+function fmt(k){return(k||'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());}
+
+async function handleUpload(event){
+  const file=event.target.files[0];if(!file)return;
+  capturedBlob=file;event.target.value='';
+  const url=URL.createObjectURL(file);const img=new Image();img.src=url;
+  await new Promise(r=>img.onload=r);
+  const c=Object.assign(document.createElement('canvas'),{width:img.naturalWidth,height:img.naturalHeight});
+  c.getContext('2d').drawImage(img,0,0);URL.revokeObjectURL(url);
+  showProcessingScreen(c);
+  let maskB64=null;
+  try{if(!segmenter){setProgress(10,'Loading AI models…');await initMP();}
+    const seg=segmenter.segment(img);maskB64=toMaskB64(seg,img.naturalWidth,img.naturalHeight);}catch{}
+  callAPI(file,maskB64);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  APP PUBLIC API
+// ════════════════════════════════════════════════════════════════════════
+window.App = {
+  async startCamera(){
+    showScreen('s-camera','tab-tryon');
+    if(!landmarker){$('guide-pill').textContent='Loading AI models…';await initMP();}
+    await startStream('user');
+  },
+  flipCamera(){ front=!front; startStream(front?'user':'environment'); },
+  manualCapture(){ if(!stream||counting)return; cancelAnimationFrame(rafId); doCapture(); },
+  retake(){
+    counting=false;perfectN=0;showScreen('s-camera','tab-tryon');
+    if(stream)rafId=requestAnimationFrame(loop); else App.startCamera();
+  },
+  save(){
+    const src=$('img-after').src;if(!src){toast('Nothing to save yet.');return;}
+    Object.assign(document.createElement('a'),{href:src,download:'elume-result.jpg'}).click();
+    toast('Saved to your device ✓');
+  },
+  goCamera(){ App.startCamera(); },
+  goRoutine(){
+    if(!RoutineEngine.getTasks().length){
+      if(lastData) RoutineEngine.buildFromScan(lastData);
+      else {
+        // Default routine if no scan yet
+        const defaults=['wash','deep','scalp','heat','mask','trim','protein'];
+        Store.set('tasks',ALL_TASKS.filter(t=>defaults.includes(t.id)).map(t=>({...t,startDate:dateStr(),lastDone:null})));
+      }
+    }
+    showScreen('s-routine','tab-routine');
+    PushEngine.init();
+    renderRoutine();
+  },
+  goBadges(){
+    showScreen('s-badges','tab-badges');
+    renderBadges();
+  },
+  bookSalon(){
+    const q=encodeURIComponent('hair salon near me');
+    window.open(`https://maps.google.com/?q=${q}`,'_blank');
+    // Log trim task as done when user taps book
+    RoutineEngine.complete('trim');
+    toast('Opening Google Maps for salons near you…');
+    setTimeout(()=>renderRoutine(),600);
+  },
+  handleUpload,
+};
+
+window.PushEngine = PushEngine;
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>

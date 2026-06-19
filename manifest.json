@@ -1,0 +1,26 @@
+{
+  "name": "ÉLUME — AI Hair Try-On",
+  "short_name": "ÉLUME",
+  "description": "Discover your perfect hairstyle with AI face analysis.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080604",
+  "theme_color": "#080604",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%23080604'/%3E%3Ctext x='50%25' y='54%25' font-family='Helvetica Neue,sans-serif' font-weight='100' font-size='52' letter-spacing='8' fill='%23c9a84c' text-anchor='middle' dominant-baseline='middle'%3EÉLUME%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23080604'/%3E%3Ctext x='50%25' y='54%25' font-family='Helvetica Neue,sans-serif' font-weight='100' font-size='120' letter-spacing='18' fill='%23c9a84c' text-anchor='middle' dominant-baseline='middle'%3EÉLUME%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["lifestyle", "beauty"],
+  "screenshots": []
+}
